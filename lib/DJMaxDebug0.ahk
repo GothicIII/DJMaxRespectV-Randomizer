@@ -1,11 +1,13 @@
 ;// Library to generate SongList.db
-;// Version 1.5.250915
+;// Version 1.6.251217
 ;// Prerequisites
 ;// 
 ;// SongNames.db - ';' seperated csv with song names and addon short name
 ;// e.g. RE for Respect in the order described in class song_order_numbers
 ;//
-;// DJMax is running in borderless window mode at 2560x1440 without AA. Freeplay mode is active on 'Respect' Tab
+;// DJMax must be running in borderless window mode at 2560x1440 without HDR.
+;// Recording is done from freeplay mode either from 'Respect' (GetSongData("all")) or from any other Songpack tab.
+;// (exceptions: Favorite, Clear pass, DJ Power, All Track, Playable)
 ;// 
 ;// Usage: Uncomment the #include line and run GetSongData() from DJMaxRandomizer.ahk 
 ;//	Look into comments for details if detection fails.
@@ -15,9 +17,9 @@
 ;// so it took a lot of time to find 'good' consistent pixels. If somebody knows the native resolution, let me know.
 ;// This library is not able to fetch data consistently so manual intervention is neccessary to produce all results.
 ;// Do not forget to disable HDR! Everything above a bitdepth of 8 can't be detected, because there are no win32 functions to achieve this task.
+;// Any new songpack update need changes here below and in dlcupdate.ahk.
+;// Evaluate every songpack button-/dlcbanner colors with GetSongGroupColor() after every update since the colors change frequently.  
 ;//
-;if !A_IsCompiled
-;	Return
 cm_packs:= [ "AR", "CH", "CY", "DE", "EZ", "GC", "MD", "ON" ]
 cv_packs:= [ "GG", "BA", "DF", "ET", "FA", "GF", "MA", "NE", "TK" ]
 pli_packs:=[ "PL1", "PL2", "PL3", "PL4" ]
@@ -25,38 +27,40 @@ refresh:=1
 
 
 ; <DEBUG FUNCTIONS>
-Numpad3::Reload()
+F3::Reload()
 ; Main header for debug/recording functions, uses DJMaxSongNames.db to fetch names
-; (ALT)
-!Numpad1::GetSongData("all")
+; (CTRL)
+^1::GetSongData("all")
 
-; (CTRL) Start detecting song Data from current selected songpack tab (not all songs tab!). Writes to SongList.db.
+;  Start detecting song Data from current selected songpack tab (not all songs tab!). Writes to SongList.db.
 ; Use 'pack' and dlc enabled to allow DLC packs like 'ON'
-^Numpad1::GetSongData("pack",1,"DF")
+; (CTRL)(ALT)
+^!1::GetSongData("pack",1,"VS")
 
 ; do it only for current line. Does not add Songname!
-Numpad1::GetSongData("only")
+; (CTRL)(SHIFT)(ALT)
+^+!1::GetSongData("only")
 ;
 ;Returns all difficulty banner colors and DLC banner color. Useful for new songpacks.
-Numpad2::GetSongGroupColor()
+^2::GetSongGroupColor()
 
 ; Function to quickly test if all songpacks are properly loaded. 1st column shows if it is on or off
-Numpad4::ListSongPacks()
+^4::ListSongPacks()
 
 ; Function call testing if fetching the songname works. Repeated calls should return the next song from this songpack. Works with PLI group.
-Numpad5::Msgbox(FetchSongName("DF",1).Get(1))
-!Numpad5::Msgbox(FetchSongName("CM").Get(1))
-;Numpad5::FetchSongName("ES")
+^5::Msgbox(FetchSongName("DF",1).Get(1))
+^!5::Msgbox(FetchSongName("CM").Get(1))
+;5::FetchSongName("ES")
 
 ;Generates Songname.db from SongList.db
-Numpad6::CreateSongNameDbFromSongList()
+^6::CreateSongNameDbFromSongList()
 
-Numpad7::Msgbox(EvaluateSongGroup("PL1",0))
+^7::Msgbox(EvaluateSongGroup("PL1",0))
 
-Numpad8::Msgbox(PixelGetColor(1008,200))
+^8::Msgbox(PixelGetColor(1008,200))
 
 ; Quickly shows songpack bounderies. They are directly taken from SongNames db. Add new cm/cv songpacks in global section of Detection.h!
-Numpad9::Song_Order_Numbers_New(1)
+^9::Song_Order_Numbers_New(1)
 try (FileDelete("InternalDB.db"))
 
 ;// Chart data definition in memory
@@ -109,9 +113,9 @@ class Generate_Chart_Data_debug
 } 
 
 ;// Writes Songlist.db
-AppendSongData(songobject, filename:="SongList_New.db"){
-	try 
-	{
+AppendSongData(songobject, filename){
+	;try 
+	;{
 		FileAppend(
 			songobject.Name ";"
 			songobject.sg ";"
@@ -131,10 +135,10 @@ AppendSongData(songobject, filename:="SongList_New.db"){
 			songobject.eightk.hd ";"
 			songobject.eightk.mx ";"
 			songobject.eightk.sc "`n" 
-			), filename, "UTF-8"
-	}
-	catch
-		AppendSongData(songobject)
+			, filename, "UTF-8")
+	;}
+	;catch
+	;	Msgbox "Couldn't write file!"
 }
 
 ;// creates a difficulty array and detects how many difficulty charts exist for that song.
@@ -272,7 +276,7 @@ FetchSongname(SongGroup, dlc:=0)
 GetSongData(mode:="all",dlc:=0,songgroup:=GetSongGroup())
 {
 	global globpause
-	lastsonggroup:=songgroup, filename:=""
+	lastsonggroup:=songgroup, filename:="SongList_New.db"
 	while songgroup!="FIN"
 	{
 		WinActivate("ahk_exe DJMax Respect V.exe")
@@ -299,63 +303,14 @@ GetSongData(mode:="all",dlc:=0,songgroup:=GetSongGroup())
 			Sleep 500
 			songgroup:=GetSongGroup()
 			snsg:=FetchSongname(songgroup)
-		}	
-		Switch songgroup
-		{
-			Case "VL5":	
-				buttoncolor := "0"
-				altcolr := 3
-			Case "VL4":	
-				buttoncolor := "0xFCFAF6"
-			Case "RE","RV":
-				buttoncolor := "0xF0B405"
-			Case "P1":	
-				buttoncolor := "0x00B4D4"
-			Case "P2":
-				buttoncolor := "0xFF1E1E"
-			Case "P3":
-				buttoncolor := "0xFCAC00"
-			Case "TR":
-				buttoncolor := "0x7289FF"
-			Case "BS":
-				buttoncolor := "0xEC0043"
-			Case "V1":
-				buttoncolor := "0xFF7E31"
-			Case "V2":
-				buttoncolor := "0xCB3F5D"
-			Case "V3":
-				buttoncolor := "0x691AC4"
-			Case "V4":
-				buttoncolor := "0xBD000F"
-			Case "V5":
-				buttoncolor := "0xFFA90F"
-			Case "VL":
-				buttoncolor := "0xFFF650"
-			Case "VL2":
-				buttoncolor := "0x99FF33"
-			Case "VL3":
-				buttoncolor := "0xF26E7B"
-			Case "ES":
-				buttoncolor := "0x1AD10B"
-			Case "T1":
-				buttoncolor := "0xF21CC7"
-			Case "T2":
-				buttoncolor := "0"
-				altcolr:=1
-			Case "T3":
-				buttoncolor := "0x1257EE"
-			Case "TQ":
-				buttoncolor := "0x999999"
-			Case "CL","CM","CV":
-				buttoncolor := "0xFFFFFF"
-			Case "PLI":
-				buttoncolor := "0"
-				altcolr:=2
-			default:
-			if dlc=0
-				Msgbox("Error: Button Color NM:" . PixelGetColor(133,667))
-			else buttoncolor := "0xFFFFFF"
 		}
+		if songgroup="VL5"
+			altcolr:=3
+		else if songgroup="T2"
+			altcolr:=1
+		else if songgroup="PLI"
+			altcolr:=2
+		buttoncolor:=ReturnButtonColorFromSG(songgroup)
 		fourkdata:=CreateDiffArray(buttoncolor, altcolr)
 		Send "{5 down}"
 		Sleep 25
@@ -412,15 +367,16 @@ GetSongDiff(safetyresult:=0)
 }
 
 ;//detects songgroup by determining the pixelcolor of the songgroup banner
+;Recheck every patch, some values will be off by 1 byte for multicolor banner.
 GetSongGroup(rec:=1)
 {
 	;// First pixel of DLC banner
 	WinActivate("ahk_exe DJMax Respect V.exe")
 	Switch pxcolor:=PixelGetColor(110,292)
 	{	
-		Case "0x222222":
+		Case "0x212221":
 			Return "PLI"	
-		Case "0xD9C6A7":
+		Case "0xDAC6A7":
 			Return "VL5"
 		Case "0xFEFDFB":
 			Return "VL4"
@@ -440,7 +396,9 @@ GetSongGroup(rec:=1)
 			Return "CL"
 		Case "0xEC0043", "0xEC0042":
 			Return "BS"
-		Case "0xFB721E":
+		Case "0xEA9CFF":
+			Return "VS"
+		Case "0xFB721F":
 			Return "V1"
 		Case "0xBA3955":
 			Return "V2"
@@ -450,29 +408,27 @@ GetSongGroup(rec:=1)
 			Return "V4"
 		Case "0xFFA80C", "0xFFA509":
 			Return "V5"		
-		Case "0x48F7F8", "0x48F8FA":
+		Case "0x4AF7FE":
 			Return "VL"		
-		Case "0x99FF33":
+		Case "0x99FF32":
 			Return "VL2"
-		Case "0xF26E7B","0xF26E7A":
+		Case "0xF36E7A":
 			Return "VL3"
 		Case "0x34DF26":
 			Return "ES"
 		Case "0xF21CC7":
 			Return "T1"
-		Case "0x10D9D6","0x10D8D1":
+		Case "0x11D8D5":
 			Return "T2"
 		Case "0x514DF5":
 			Return "T3"
 		Case "0xBBBBBB":
 			Return "TQ"	
 		Case "0x4C4C4C":
-			if PixelGetColor(1008,200)="0xFFFFFF"
+			if PixelGetColor(1008,200)="0xADADAD"
 				Return "CM"
 			else 
 				Return "CV"
-		Case "0x212121":
-			Return "PLI"
 	}
 	if rec<10
 		Return GetSongGroup(++rec)
@@ -561,12 +517,73 @@ GetSongGroupColor(){
 		Reload
 	MsgBox(
 		"DLC Color:" . PixelGetColor(110,292)
-		"`nDLC Great Banner Color:" . PixelGetColor(1008,200)
-		"`nButton Color NM:" . PixelGetColor(133,667)
-		"`nButton Color HD:" . PixelGetColor(293,667)
-		"`nButton Color MX:" . PixelGetColor(453,667)
-		"`nButton Color SC:" . PixelGetColor(613,667)
-		"`n" GetSongGroup()
+		"`nDLC Great Banner Color:" PixelGetColor(1008,200)
+		"`nButton Color NM:" (nm:=PixelGetColor(133,667))
+		"`nButton Color HD:" PixelGetColor(293,667)
+		"`nButton Color MX:" PixelGetColor(453,667)
+		"`nButton Color SC:" PixelGetColor(613,667)
+		"`nButton Color valid? " ((result:=ReturnButtonColorFromSG(sg:=GetSongGroup()))=nm?"Yes":"No - Should be " result)
+		"`n" sg
 		)
 	
+}
+
+ReturnButtonColorFromSG(songgroup)
+{
+	Switch songgroup
+	{
+		Case "VL5":	
+		;only valid for nm; changes must be made in the array in CreateDiffArray()
+			buttoncolor := "0xEFE4D7"
+		Case "VL4":	
+			buttoncolor := "0xFCFAF6"
+		Case "RE","RV":
+			buttoncolor := "0xF0B405"
+		Case "P1":	
+			buttoncolor := "0x00B4D4"
+		Case "P2":
+			buttoncolor := "0xFF1E1E"
+		Case "P3":
+			buttoncolor := "0xFCAC00"
+		Case "TR":
+			buttoncolor := "0x7289FF"
+		Case "BS":
+			buttoncolor := "0xEC0043"
+		Case "V1":
+			buttoncolor := "0xFF7E31"
+		Case "V2":
+			buttoncolor := "0xCB3F5D"
+		Case "V3":
+			buttoncolor := "0x691AC4"
+		Case "V4":
+			buttoncolor := "0xBD000F"
+		Case "V5":
+			buttoncolor := "0xFFB71F"
+		Case "VL":
+			buttoncolor := "0xFFF650"
+		Case "VL2":
+			buttoncolor := "0x99FF33"
+		Case "VL3":
+			buttoncolor := "0xF26E7B"
+		Case "ES":
+			buttoncolor := "0x1AD10B"
+		Case "T1":
+			buttoncolor := "0xF21CC7"
+		Case "T2":
+		;only valid for nm
+			buttoncolor := "0xFFBA00"
+		Case "T3":
+			buttoncolor := "0x1257EE"
+		Case "TQ":
+			buttoncolor := "0x999999"
+		Case "CL","CM","CV","VS":
+			buttoncolor := "0xFFFFFF"
+		Case "PLI":
+		;only valid for nm
+			buttoncolor := "0xE0D6BC"
+		default:
+			Msgbox("Error: Button Color NM:" . PixelGetColor(133,667))
+			Reload
+		}
+	Return buttoncolor
 }

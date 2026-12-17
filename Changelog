@@ -1,4 +1,15 @@
 DJMax Randomizer changelog
+
+3.1
+- Added Admin-check as option on startup. On some systems sending keystrokes to the game only works with elevated rights.
+- Added DLC data for V Stage
+- Updated difficulty ratings in songlist according to the patch notes 
+- Fix: Function to min-/maximize DJMax in multi-monitor setup shouldn't change the screen anymore.
+- Code optimizations:
+	+ Fix: Settings file no longer read twice for some sections
+	+ Code changes for read/write .ini
+	+ Debug ahk updated with new color values and other stuff
+
 3.0
 
 - Fix: Excludebox better key handling and key was hardcoded to 'F4'
@@ -14,6 +25,7 @@ DJMax Randomizer changelog
 - Improved startup time and general performance by reducing function calls.
 - Special cases now handled differently and are discarded when not enabled.
 - Fix: When toggling Options it messed up the progression setting.
+- Fix: Toggling excludedb option now properly shows stat page w/o restart
 
 v2.9
 ToDo:

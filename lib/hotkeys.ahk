@@ -10,30 +10,38 @@ EnDisHk(pass,md,k,fn,state)
 }
 
 ; Hotkey functions
+; Roll song
 FnKeyA(*)
 {
 	RollSong(songpacks, kmode, diffmode, mindiff, maxdiff)
 }
 
+;Re-roll song - if song was not hit
 FnKeyB(*)
 {
 	CacheSongSelection()
 }
 
+;Min-/maximize DJMax
 FnKeyC(*)
 {
-	try if WinGetProcessName("A")="DJMax Respect V.exe"
+	;fixes restore window on wrong monitor
+	static minimized:=0
+	if WinGetProcessName("A")="DJMax Respect V.exe"
 	{
-		WinMinimize("ahk_exe DJMax Respect V.exe")
+		minimized:=1
+		WinHide("ahk_exe DJMax Respect V.exe")
 		WinGetPos(&x, &y,,,"DJMax Respect V Freeplay")
 		CoordMode "Mouse","Screen"
 		MouseMove(x+100,y+150)
 		WinActivate("DJMax Respect V Freeplay")
 	}
 	else
-		WinMaximize("ahk_exe DJMax Respect V.exe")
+		if minimized
+			WinActivate("ahk_exe DJMax Respect V.exe"), minimized:=0
 }
 
+;Exclude chart
 FnKeyD(key:="")
 {
 	if !IsSet(songid)

@@ -77,9 +77,14 @@ SetFilter(checkbox)
 			if checkbox=k
 			{
 				filter%k%.SetFont("underline")
-				DJMaxGuiStat.Add("Text", "section x10 y42 left","Excluded charts").SetFont("underline")
-				Create_Table(chartsmiss.%k%, chartsmiss_old.%k%)
-				DJMaxGuiStat.Add("Text", "section x10 y+20 left", "Available charts").SetFont("underline")
+				if djmaxexcludedben.Value
+				{
+					DJMaxGuiStat.Add("Text", "section x10 y42 left","Excluded charts").SetFont("underline")
+					Create_Table(chartsmiss.%k%, chartsmiss_old.%k%)
+					DJMaxGuiStat.Add("Text", "section x10 y+20 left", "Available charts").SetFont("underline")
+				}
+				else
+					DJMaxGuiStat.Add("Text", "section x10 y42 left", "Available charts").SetFont("underline")
 				Create_Table(charts.%k%, charts_old.%k%)
 				lastbox:=checkbox
 				continue

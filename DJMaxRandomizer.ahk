@@ -15,12 +15,12 @@
 try if DirExist("Exclude_Archive")
 		Filecopy("DJMaxExcludeCharts.db","Exclude_Archive\DJMaxExcludeCharts_" A_YYYY "_" A_MM "_" A_DD "_" A_Hour "_" A_Min ".db",1)
 ; Variable initialization
-if !A_IsCompiled
-	A_IconHidden:=0
+if A_IsCompiled
+	A_IconHidden:=1
 #SingleInstance Force
 OnMessage(0x5555,Receive_Connection_Data)
-Version:="3.0.261015"
-songpacks:=[], subsongpacks:=[], kmode:=[], diffmode:=[], stars:=[], dlcpacks:=[], special:=[], settings:=[], globwparam:=""
+Version:="3.1.261217"
+songpacks:=[], subsongpacks:=[], kmode:=[], diffmode:=[], stars:=[], dlcpacks:=[], special:=[], settings:=Map(), globwparam:=""
 
 ; Create new settings file if it is missing
 try if (SubStr(Iniread("DJMaxRandomizer.ini","config","version"),1,3)!=SubStr(Version,1,3))
@@ -29,7 +29,7 @@ catch
 {
 	MsgBox("Generating new config...","Config file missing!",0x40 " T2")
 	try FileDelete("DJMaxRandomizer.ini")
-	Iniwrite("min=1`nmax=15`nkmodes=1111`ndifficulty=1111`nwinposx=null`nwinposy=null`nDJMExclude=1`nkeydelay=25`nSorting=1`nsd=0`nprogression=0`nversion=" . Version,"DJMaxRandomizer.ini", "config")
+	Iniwrite("min=1`nmax=15`nkmodes=1111`ndifficulty=1111`nwinposx=null`nwinposy=null`nadmin=0`nDJMExclude=1`nkeydelay=25`nSorting=1`nsd=0`nprogression=0`nversion=" . Version,"DJMaxRandomizer.ini", "config")
 	Iniwrite("roll=104`nreroll=404`ntoggle=194`nexclude=106`npassthrough=0", "DJMaxRandomizer.ini", "keys")
 	Iniwrite("packs=1111`nsubpacks=0", "DJMaxRandomizer.ini", "packs_selected")
 	Iniwrite("main=0`ncollmus=0`ncollvar=0`nplipak=0`nspecial=0", "DJMaxRandomizer.ini", "dlc_owned")
@@ -51,6 +51,7 @@ dlcpacks.push(DJMaxGuiSubMenu.Add("Checkbox", "y+ x20 w150 section", "Portable 3
 dlcpacks.push(DJMaxGuiSubMenu.Add("Checkbox", "y+ wp", "Trilogy"))
 dlcpacks.push(DJMaxGuiSubMenu.Add("Checkbox", "y+ wp", "Clazziquai"))
 dlcpacks.push(DJMaxGuiSubMenu.Add("Checkbox", "y+ wp", "Black Square"))
+dlcpacks.push(DJMaxGuiSubMenu.Add("Checkbox", "y+ wp", "V Stage"))
 dlcpacks.push(DJMaxGuiSubMenu.Add("Checkbox", "x+ ys wp", "V Extension 1"))
 dlcpacks.push(DJMaxGuiSubMenu.Add("Checkbox", "y+ wp", "V Extension 2"))
 dlcpacks.push(DJMaxGuiSubMenu.Add("Checkbox", "y+ wp", "V Extension 3"))
@@ -108,7 +109,7 @@ DJMaxGuiSubMenu.Add("Text", "xp y+ +Disabled", "    (Unlocks with BS and T1)")
 special.push(DJMaxGuiSubMenu.Add("Checkbox", "xp y+ +disabled", "Karma ~Original Ver.~"))
 DJMaxGuiSubMenu.Add("Text", "xp y+ +Disabled", "    (Unlocks with V Extension 3)")
 special.push(DJMaxGuiSubMenu.Add("Checkbox", "xp y+", "Megingjord"))
-special[special.length].OnEvent('Click', GenerateSongTable)
+special[special.length].OnEvent('Click', (*)=>GenerateSongTable())
 DJMaxGuiSubMenu.Add("Text", "xp y+ +Disabled", "    (Unlocks by playing DUKA SE and Sleipnir)")
 special.push(DJMaxGuiSubMenu.Add("Checkbox", "xp y+ +disabled", "SON OF SUN ~Extended Mix~"))
 DJMaxGuiSubMenu.Add("Text", "xp y+ +Disabled", "    (Unlocks with BS and CL)")
@@ -128,24 +129,24 @@ DJMaxGuiSubMenu.Add("Text", "x+10 left","Min-/Maximize game and get/lose focus [
 DJMaxGuiSubMenu.Add("Text", "x+10 left","Exclude rolled chart [Default: F4]")
 DJMaxGuiSubmenu.Add("Button", "y+9 x20", "Reset").OnEvent('Click', (*)=>InitHotKeys(1))
 DJMaxGuiSubMenu.Add("Text", "x20 y+10 left","Key options").SetFont("Underline")
-(passthrough:=DJMaxGuiSubmenu.Add("Checkbox", "x20 y+", "Enable key passthrough [Default: Off]")).Value:=iniread("DJMaxRandomizer.ini", "keys", "passthrough")
+passthrough:=DJMaxGuiSubmenu.Add("Checkbox", "x20 y+", "Enable key passthrough [Default: Off]")
 passthrough.OnEvent('Click', InitHotKeys)
 tabu.UseTab(2)
 DJMaxGuiSubMenu.Add("Text", "x20 y45 left","Randomizer").SetFont("Underline")
-(djmaxexcludedben := DJMaxGuiSubMenu.Add("Checkbox", "xp y+ left checked", "Enable usage of DJMaxExcludeCharts.db.")).Value:=iniread("DJMaxRandomizer.ini", "config", "DJMExclude")
-djmaxexcludedben.OnEvent('Click', PrepareDJMaxExclude)
-(progressioncb:=DJMaxGuiSubMenu.Add("Checkbox", "xp y+ left", "Only allow next difficulty tier to be rolled if previous difficulties are excluded.")).Value:=iniread("DJMaxRandomizer.ini", "config", "progression")
-DJMaxGuiSubMenu.Add("Checkbox", "xp y+ left disabled", "Use alternative randomness logic to roll songs")
+admin:=DJMaxGuiSubMenu.Add("Checkbox", "xp y+ left checked", "Ask for Admin-Permissions on start. Enable this if song selection is not working at all.")
+djmaxexcludedben := DJMaxGuiSubMenu.Add("Checkbox", "xp y+ left checked", "Enable usage of DJMaxExcludeCharts.db (resets current session)")
+djmaxexcludedben.OnEvent('Click', (*)=>PrepareDJMaxExclude(1))
+progressioncb:=DJMaxGuiSubMenu.Add("Checkbox", "xp y+ left", "Only allow next difficulty tier to be rolled if previous difficulties are excluded.")
 DJMaxGuiSubMenu.Add("Text", "xp y+10 left","Song selection").SetFont("Underline")
-delaykeyinput := DJMaxGuiSubMenu.Add("Slider", "xp y+10 w150 Tooltip Range5-50", iniread("DJMaxRandomizer.ini", "config", "keydelay"))
+delaykeyinput := DJMaxGuiSubMenu.Add("Slider", "xp y+10 w150 Tooltip Range5-50", 30)
 DJMaxGuiSubMenu.Add("Text", "x+ left","Keydelay in msec. If song selection often stops on the`nwrong song/difficulty set this higher. Lower values will`nincrease song selection speed. Don't deceed 15 msec!")
-(sortorder:=DJMaxGuiSubMenu.Add("DropDownList", "x20 y+20 w139 left Disabled",["Title A-Z","Update Newest","Update Oldest"])).Value:=iniread("DJMaxRandomizer.ini", "config", "Sorting")
+sortorder:=DJMaxGuiSubMenu.Add("DropDownList", "x20 y+20 w139 left Disabled",["Title A-Z","Update Newest","Update Oldest"])
 DJMaxGuiSubMenu.Add("Text", "x+10 left","Select the sorting type. Please match ingame settings.`nEditable at freeplay on the top middle screen.`nDefault: Title A-Z")
 DJMaxGuiSubMenu.Add("Text", "x20 y+10 left","Streamdeck").SetFont("Underline")
-(sdsupport:=DJMaxGuiSubMenu.Add("Checkbox", "xp y+ left", "Toggle StreamDeck support. Please consult the readme from the github page!")).Value:=iniread("DJMaxRandomizer.ini", "config", "sd")
+sdsupport:=DJMaxGuiSubMenu.Add("Checkbox", "xp y+ left", "Toggle StreamDeck support. Please consult the readme from the github page!")
 tabu.UseTab()
 DJMaxGuiSubMenu.Add("Link", "x15 y+ left",'Latest version: <a href="https://github.com/GothicIII/DJMaxRespectV-Randomizer/releases">Release page on github</a>').SetFont("s8")
-DJMaxGuiSubMenu.Add("Text", "x+260 right", "v" Version).SetFont("s8")
+DJMaxGuiSubMenu.Add("Text", "x+410 right", "v" Version).SetFont("s8")
 
 ;Main + Context GUI
 (DJMaxGui := Gui("","DJMax Respect V Freeplay Randomizer by GothicIII")).OnEvent('Close', SaveAndExit)
@@ -159,6 +160,7 @@ songpacks.push(DJMaxGui.Add("Checkbox", "y+ wp", "P3"))
 songpacks.push(DJMaxGui.Add("Checkbox", "x+ ys wp", "TR"))
 songpacks.push(DJMaxGui.Add("Checkbox", "y+ wp", "CL"))
 songpacks.push(DJMaxGui.Add("Checkbox", "y+ wp", "BS"))
+songpacks.push(DJMaxGui.Add("Checkbox", "y+ wp", "VS"))
 songpacks.push(DJMaxGui.Add("Checkbox", "x+ ys wp", "V1"))
 songpacks.push(DJMaxGui.Add("Checkbox", "y+ wp", "V2"))
 songpacks.push(DJMaxGui.Add("Checkbox", "y+ wp", "V3"))
@@ -244,6 +246,12 @@ if not FileExist("SongList.db")
 
 ; Initialization
 GetSettings()
+if admin.value and !A_IsAdmin
+	if Msgbox("DJMaxRespectV Randomizer has no Admin-Rights.`n`nInfo: If sending keys to the game works without,`nthen disable this check in Settings->General`n`nRestart with elevated rights?","Warning! No admin persmissions!",0x34)="Yes"
+		if A_IsCompiled
+            Run '*RunAs "' A_ScriptFullPath '" /restart'
+        else
+            Run '*RunAs "' A_AhkPath '" /restart "' A_ScriptFullPath '"'
 PrepareDJMaxExclude()
 InitHotKeys()
 SpecialCase()
@@ -253,15 +261,7 @@ UpdateSlider(0)
 DJMaxGui.Show((winposx="null" ? "" : "x" . winposx . "y" winposy))
 
 ; New buttons 'Stats' will open following subgui
-DJMaxGuiStat := Gui("","Chart-Statistic")
-DJMaxGuiStat.SetFont("q5 s11","Consolas")
-(filter4k := DJMaxGuiStat.Add("Button", "section x+ y+ w50","4K")).OnEvent('Click', (*)=>SetFilter("4k"))
-(filter5k := DJMaxGuiStat.Add("Button", "section x+ yp wp","5K")).OnEvent('Click', (*)=>SetFilter("5k"))
-(filter6k := DJMaxGuiStat.Add("Button", "section x+ yp wp","6K")).OnEvent('Click', (*)=>SetFilter("6k"))
-(filter8k := DJMaxGuiStat.Add("Button", "section x+ yp wp","8K")).OnEvent('Click', (*)=>SetFilter("8k"))
-(filterak := DJMaxGuiStat.Add("Button", "section x+ yp wp","ALLK")).OnEvent('Click', (*)=>SetFilter("ak"))
-filterak.Opt("+Default")
-SetFilter("ak")
+InitGuiStat()
 statusbar.SetText(statuswelcome[Random(1,statuswelcome.length)])
 if A_Args.length>0
 	Receive_Connection_Data(A_Args[1])
@@ -525,8 +525,9 @@ ExcludeChart(songid, kmod, songd, key)
 	keyar := StrSplit(key," & "), excludebox.Value := 1, pressedagain:=0
 	loop 3
 	{
+		
 		if globwparam
-			Send_WM_Copydata(";;" . kmod . "k;;;" . 4-A_Index, globwparam)
+			Send_WM_Copydata(";;" kmod "k;;;_str_" 4-A_Index, globwparam)
 		sleep 150
 		if keyar.Has(1)
 			if keyar.length<2 and KeyWait(keyar[1], "D T1")
@@ -567,10 +568,12 @@ ExcludeChart(songid, kmod, songd, key)
 }
 
 ; If Songtable is empty it will generate it
-GenerateSongTable(*)
+GenerateSongTable(resetstats:=0)
 {
 	static SongsDB := sort(sort(FileRead("SongList.db","UTF-8")),,CallBack), firstrun:=1
 	global songsdbmem:=[], chartsmiss:=chartsstat(), charts:=chartsstat(), chartsmiss_old, charts_old
+	if resetstats
+		charts_old:=charts, chartsmiss_old:=chartsmiss
 	loop parse SongsDB, "`n"
 	{
 		if firstrun
@@ -596,7 +599,7 @@ GenerateSongTable(*)
 		for k in [4,5,6,8]
 			for d in ["NM","HD","MX","SC"]
 			{
-				if !RetrieveChartFromExcludeDb(songid,k,d)
+				if !RetrieveChartFromExcludeDb(songid,k,d) 
 				{
 					if song_data[sd_index]>0
 					{
@@ -611,18 +614,17 @@ GenerateSongTable(*)
 					}
 					song_data[sd_index]:=-1
 				}
-				else
-					if song_data[sd_index]>0
-					{
-						if charts.%k%k.%d%.lv%song_data[sd_index]%="-"
-							charts.%k%k.%d%.lv%song_data[sd_index]%:=0
-						charts.%k%k.%d%.lv%song_data[sd_index]%++
-						charts.%k%k.%d%.sum++
-						if charts.ak.%d%.lv%song_data[sd_index]%="-"
-							charts.ak.%d%.lv%song_data[sd_index]%:=0
-						charts.ak.%d%.lv%song_data[sd_index]%++
-						charts.ak.%d%.sum++
-					}
+				else if song_data[sd_index]>0
+				{
+					if charts.%k%k.%d%.lv%song_data[sd_index]%="-"
+						charts.%k%k.%d%.lv%song_data[sd_index]%:=0
+					charts.%k%k.%d%.lv%song_data[sd_index]%++
+					charts.%k%k.%d%.sum++
+					if charts.ak.%d%.lv%song_data[sd_index]%="-"
+						charts.ak.%d%.lv%song_data[sd_index]%:=0
+					charts.ak.%d%.lv%song_data[sd_index]%++
+					charts.ak.%d%.sum++
+				}
 				sd_index++
 			}
 		songsdbmem.push(Generate_Chart_Data(song_data[1],song_data[2], [song_data[3],song_data[4],song_data[5],song_data[6]], [song_data[7],song_data[8],song_data[9],song_data[10]], [song_data[11],song_data[12],song_data[13],song_data[14]], [song_data[15],song_data[16],song_data[17],song_data[18]], songid, A_Index))
@@ -632,6 +634,19 @@ GenerateSongTable(*)
 		charts_old := charts, chartsmiss_old := chartsmiss
 	statusbar.SetText("Songtable updated successfully! Table has " charts.ak.NM.sum+charts.ak.HD.sum+charts.ak.MX.sum+charts.ak.SC.sum " charts!")
 	firstrun:=0
+}
+
+InitGuiStat()
+{
+global DJMaxGuiStat := Gui("","Chart-Statistic"), filter4k, filter5k, filter6k, filter8k, filterak
+DJMaxGuiStat.SetFont("q5 s11","Consolas")
+(filter4k := DJMaxGuiStat.Add("Button", "section x+ y+ w50","4K")).OnEvent('Click', (*)=>SetFilter("4k"))
+(filter5k := DJMaxGuiStat.Add("Button", "section x+ yp wp","5K")).OnEvent('Click', (*)=>SetFilter("5k"))
+(filter6k := DJMaxGuiStat.Add("Button", "section x+ yp wp","6K")).OnEvent('Click', (*)=>SetFilter("6k"))
+(filter8k := DJMaxGuiStat.Add("Button", "section x+ yp wp","8K")).OnEvent('Click', (*)=>SetFilter("8k"))
+(filterak := DJMaxGuiStat.Add("Button", "section x+ yp wp","ALLK")).OnEvent('Click', (*)=>SetFilter("ak"))
+filterak.Opt("+Default")
+SetFilter("ak")
 }
 
 ;Called when Edit menu is closed. Enables/Disables checkboxes
@@ -646,7 +661,7 @@ GenerateSongTable(*)
 ModifySettings(*)
 {
 	;Msgbox(dlc.text ":" dlc.value " '" SubStr(curset,A_Index,1) "' -> '" ArrToStr(dlcpacks,A_Index,A_Index) "'`n" curset "`n" ArrToStr(dlcpacks))
-	static curset:=Settings[19] Settings[20] Settings[21] Settings[22]
+	static curset:=settings.Get("main") settings.Get("collmus") settings.Get("collvar") settings.Get("plipack")
 	boxcheck:=0
 	for dlc in dlcpacks
 	{
@@ -676,7 +691,7 @@ ModifySettings(*)
 }
 
 ;format: {id},8k6k5k4k => 0x0 not excluded 0x{1nm,2hd,4mx,8sc} excluded. This is additive - 0xF every chart excluded
-PrepareDJMaxExclude(*)
+PrepareDJMaxExclude(update:=0)
 {
 	global excludedb := Map()
 	if djmaxexcludedben.value
@@ -692,6 +707,13 @@ PrepareDJMaxExclude(*)
 			Msgbox("DJMaxExcludeCharts.db has errors or does not exist!`nA new file will be created.","Errors with DJMaxExcludeCharts.db",0x40 " T2")
 			try FileMove("DJMaxExcludeCharts.db", "DJMaxExcludeCharts_" . version . "_bak.db", 1)
 		}
+	if update=1
+	{
+		ToggleGui("Stats", 1)
+		DJMaxGuiStat.Destroy()
+		GenerateSongTable(1)
+		InitGuiStat()
+	}
 	excludebox.Enabled:=djmaxexcludedben.value
 }
 
@@ -942,7 +964,7 @@ ToggleCollSongPacks(*)
 	Checkfilter()
 }
 
-ToggleGui(guiel:="",*)
+ToggleGui(guiel:="", force:=0, *)
 {
 	static shown:=[0,0,0]
 	if type(guiel)="Gui.Checkbox" or type(guiel)="Gui.Pic" or type(guiel)="Gui.Button"
@@ -967,6 +989,11 @@ ToggleGui(guiel:="",*)
 			Msgbox("Menu: " str " does not exist!","Warning!",0x40)
 			Return
 	}
+	if force
+	{
+		shown[el]:=0
+		Return
+	}
 	if shown[el]
 	{
 		guimenu.Hide
@@ -975,6 +1002,7 @@ ToggleGui(guiel:="",*)
 	}
 	else
 		guimenu.Show(DJMaxGui.GetClientPos(&x,&y,&w) "x" x+w "y" y-30 )
+
 	shown[el]?shown[el]:=0:shown[el]:=1
 }
 

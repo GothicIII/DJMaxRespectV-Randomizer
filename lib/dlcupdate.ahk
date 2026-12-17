@@ -1,6 +1,6 @@
 sp:=Map(), spacks:=[
 "RE","RV","P1","P2",
-"P3","TR","CL","BS","V1","V2","V3","V4","V5","VL","VL2","VL3","VL4","VL5","ES","T1","T2","T3","TQ",
+"P3","TR","CL","BS","VS","V1","V2","V3","V4","V5","VL","VL2","VL3","VL4","VL5","ES","T1","T2","T3","TQ",
 "AR","CH","CY","DE","EZ","GC","MD","ON",
 "GG","BA","DF","ET","FA","GF","MA","NE","TK",
 "PL1","PL2","PL3","PL4"]
@@ -57,7 +57,7 @@ FunctionSort(first,last,*)
 		if (charl=39 and charf!=39) or (charf!=45 and charl=45)
 		{
 			offset--
-			charl:=charl:=ord(substr(last,A_Index-offset,1))
+			charl:=ord(substr(last,A_Index-offset,1))
 		}
 		
 		; Handles ";", "ʼ" and "~"
