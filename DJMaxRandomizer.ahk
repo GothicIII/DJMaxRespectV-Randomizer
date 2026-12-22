@@ -19,7 +19,7 @@ if A_IsCompiled
 	A_IconHidden:=1
 #SingleInstance Force
 OnMessage(0x5555,Receive_Connection_Data)
-Version:="3.1.261217"
+Version:="3.1.261221"
 songpacks:=[], subsongpacks:=[], kmode:=[], diffmode:=[], stars:=[], dlcpacks:=[], special:=[], settings:=Map(), globwparam:=""
 
 ; Create new settings file if it is missing

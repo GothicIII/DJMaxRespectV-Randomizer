@@ -1,6 +1,6 @@
 EnDisHk(pass,md,k,fn,state)
 {
-	;Msgbox(inputlst[k])
+	;Msgbox(pass "`n" md "`n" k "`n" fn.Name "`n" state)
 	if md>1 and k>1
 		Hotkey (pass?"~":"") modinputlst[md] " & " inputlst[k], fn, state
 	if md=1 and k>1
@@ -25,20 +25,20 @@ FnKeyB(*)
 ;Min-/maximize DJMax
 FnKeyC(*)
 {
-	;fixes restore window on wrong monitor
-	static minimized:=0
+; Couldn't fix the issue that the game is restored on the leftmost monitor.
+; This is the game's behavior and ws style overrides do not work either, Alt+Enter must
+; be send first before the window changes. And this is unintended because the input will
+; be processed by the game.
 	if WinGetProcessName("A")="DJMax Respect V.exe"
 	{
-		minimized:=1
-		WinHide("ahk_exe DJMax Respect V.exe")
+		WinMinimize("ahk_exe DJMax Respect V.exe")
 		WinGetPos(&x, &y,,,"DJMax Respect V Freeplay")
 		CoordMode "Mouse","Screen"
 		MouseMove(x+100,y+150)
 		WinActivate("DJMax Respect V Freeplay")
 	}
 	else
-		if minimized
-			WinActivate("ahk_exe DJMax Respect V.exe"), minimized:=0
+		WinRestore("ahk_exe DJMax Respect V.exe")
 }
 
 ;Exclude chart
