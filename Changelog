@@ -1,5 +1,11 @@
 DJMax Randomizer changelog
 
+4.0
+- Fix: DLC Dungeon&Fighter not rolling any charts. Was a very weird string behavior.
+- New: Full StreamDeck support
+- Executable compiled for x64 target to maintain compatibility with AHK_Framework.
+
+
 3.1
 - Added Admin-check on startup as option. On some systems sending keystrokes to the game only works with elevated rights.
 - Added DLC data for V Stage

@@ -151,7 +151,7 @@ SaveAndExit(quit:=1,*)
 	if quit
 	{
 		if globwparam
-			Close_Connection(globwparam)
+			ResetTiles()
 		ExitApp
 	}
 }

@@ -18,9 +18,8 @@ try if DirExist("Exclude_Archive")
 if A_IsCompiled
 	A_IconHidden:=1
 #SingleInstance Force
-OnMessage(0x5555,Receive_Connection_Data)
-Version:="3.1.261221"
-songpacks:=[], subsongpacks:=[], kmode:=[], diffmode:=[], stars:=[], dlcpacks:=[], special:=[], settings:=Map(), globwparam:=""
+Version:="4.0.261230"
+songpacks:=[], subsongpacks:=[], kmode:=[], diffmode:=[], stars:=[], dlcpacks:=[], special:=[], settings:=Map(), globwparam:="", allcontext:=""
 
 ; Create new settings file if it is missing
 try if (SubStr(Iniread("DJMaxRandomizer.ini","config","version"),1,3)!=SubStr(Version,1,3))
@@ -84,7 +83,7 @@ dlcpacks.push(DJMaxGuiSubMenu.Add("Checkbox", "y+ wp", "O.N.G.E.K.I."))
 musicdlccount:=dlcpacks.length
 dlcpacks.push(DJMaxGuiSubMenu.Add("Checkbox", "x+ ys wp", "Guilty Gear"))
 dlcpacks.push(DJMaxGuiSubMenu.Add("Checkbox", "y+ wp", "Blue Archive"))
-dlcpacks.push(DJMaxGuiSubMenu.Add("Checkbox", "y+ wp", "Dungeon&&Fighter"))
+dlcpacks.push(DJMaxGuiSubMenu.Add("Checkbox", "y+ wp", "Dungeon && Fighter"))
 dlcpacks.push(DJMaxGuiSubMenu.Add("Checkbox", "y+ wp", "Estimate"))
 dlcpacks.push(DJMaxGuiSubMenu.Add("Checkbox", "y+ wp", "Falcom"))
 dlcpacks.push(DJMaxGuiSubMenu.Add("Checkbox", "y+ wp", "Girls' Frontline"))
@@ -264,7 +263,7 @@ DJMaxGui.Show((winposx="null" ? "" : "x" . winposx . "y" winposy))
 InitGuiStat()
 statusbar.SetText(statuswelcome[Random(1,statuswelcome.length)])
 if A_Args.length>0
-	Receive_Connection_Data(A_Args[1])
+	Receive_Connection_Data(0,A_Args[1])
 
 ;creates object for statistics. Inside are ★/pattern difficulties and a sum for each.
 class chartsstat
@@ -370,7 +369,7 @@ CacheSongSelection(song:="", kmode:="", songdif:="", run:=1)
 	if !sg
 		Return
 	if globwparam
-		try Send_WM_Copydata(sg.Name ";" sg.Realsg ";" km ";" sg.%km%.%sd% ";" sd, globwparam)
+		try SendTiles(sg.Name, sg.Realsg, km, sg.%km%.%sd%, sd)
 	if run
 		SelectSong(sg, km, sd)
 }
@@ -527,7 +526,7 @@ ExcludeChart(songid, kmod, songd, key)
 	{
 		
 		if globwparam
-			Send_WM_Copydata(";;" kmod "k;;;_str_" 4-A_Index, globwparam)
+			ConstructJson(allcontext[2],"setTitle",Map("title","_str_" 4-A_Index))
 		sleep 150
 		if keyar.Has(1)
 			if keyar.length<2 and KeyWait(keyar[1], "D T1")
@@ -537,7 +536,7 @@ ExcludeChart(songid, kmod, songd, key)
 		if pressedagain>0 or !excludebox.Value
 		{
 			if globwparam
-				Send_WM_Copydata(";;" . kmod . "k;;;✗", globwparam)
+				ConstructJson(allcontext[2],"setTitle",Map("title","✗"))
 			excludebox.Value := 0
 			Return 1
 		}
@@ -561,7 +560,7 @@ ExcludeChart(songid, kmod, songd, key)
 	excludedb.Set(songid, (excludedb.Has(songid)?excludedb.Get(songid):0x0) + ((0x1<<dshift) << kshift))
 	excludebox.Enabled := 0, excludebox.Visible:=0
 	if globwparam
-		Send_WM_Copydata(";;;;;✓", globwparam)
+		ConstructJson(allcontext[2],"setTitle",Map("title","✓"))
 	SetFilter(0)
 	;Fixes Race-Condition with F4/F2.
 	sleep 1000

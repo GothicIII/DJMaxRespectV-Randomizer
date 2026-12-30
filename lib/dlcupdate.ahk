@@ -180,10 +180,6 @@ RetLongSG(sg)
 			Return "Portable 1"
 		case "P2":
 			Return "Portable 2"
-		case "TQ":
-			Return "Technica Tune & Q"
-		case "DF":
-			Return "Dungeon & Fighter"
 		Default:
 			Return dlcpacks[sp.Get(sg)-4].Text
 	}
